@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Reports')}"></head>
+<body>
+<div class="app-shell">
+    <th:block th:replace="~{fragments/layout :: navigationShell}"></th:block>
+
+    <div class="main-wrapper">
+        <header th:replace="~{fragments/layout :: topNavbar('Inventory &amp; Stock Reports', 'Printable inventory valuation, low-stock alerts, and transaction logs')}"></header>
+
+        <main class="content-container">
+            <div th:replace="~{fragments/layout :: alerts}"></div>
+
+            <!-- Print Header & Controls -->
+            <div class="dashboard-card p-3 p-md-4 mb-4">
+                <div class="d-flex justify-content-between align-items-center flex-wrap gap-3">
+                    <div>
+                        <h2 class="h5 fw-bold mb-1">Inventory Management System Report</h2>
+                        <div class="small text-muted">
+                            Generated on <span th:text="${generatedAt}">Date</span> &bull;
+                            Prepared by <span th:text="${loggedInFullName}">Administrator</span>
+                        </div>
+                    </div>
+                    <div class="d-flex gap-2 flex-wrap no-print">
+                        <button type="button" onclick="window.print()" class="btn btn-primary">
+                            <i class="bi bi-printer me-1"></i> Print / Save as PDF
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Valuation Summary Strip -->
+                <div class="row g-3 mt-3">
+                    <div class="col-6 col-md-3">
+                        <div class="p-3 rounded-3 bg-light border">
+                            <div class="small text-muted">Total Products</div>
+                            <div class="h5 fw-bold mb-0" th:text="${report.totalProducts}">0</div>
+                        </div>
+                    </div>
+                    <div class="col-6 col-md-3">
+                        <div class="p-3 rounded-3 bg-light border">
+                            <div class="small text-muted">Total Units</div>
+                            <div class="h5 fw-bold mb-0" th:text="${report.totalUnits}">0</div>
+                        </div>
+                    </div>
+                    <div class="col-6 col-md-3">
+                        <div class="p-3 rounded-3 bg-light border">
+                            <div class="small text-muted">Total Inventory Value (Cost)</div>
+                            <div class="h5 fw-bold text-primary mb-0">
+                                <span th:text="${currencySymbol}">₹</span><span th:text="${#numbers.formatDecimal(report.totalCostValue, 1, 'COMMA', 2, 'POINT')}">0.00</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-6 col-md-3">
+                        <div class="p-3 rounded-3 bg-light border">
+                            <div class="small text-muted">Est. Retail Value</div>
+                            <div class="h5 fw-bold text-success mb-0">
+                                <span th:text="${currencySymbol}">₹</span><span th:text="${#numbers.formatDecimal(report.totalRetailValue, 1, 'COMMA', 2, 'POINT')}">0.00</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Navigation Tabs (screen) -->
+            <ul class="nav nav-tabs mb-3 no-print" id="reportTabs" role="tablist">
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link active fw-semibold" id="inventory-tab" data-bs-toggle="tab"
+                            data-bs-target="#inventoryReportPane" type="button" role="tab">
+                        Full Inventory Report
+                    </button>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link fw-semibold" id="lowstock-tab" data-bs-toggle="tab"
+                            data-bs-target="#lowStockReportPane" type="button" role="tab">
+                        Low-Stock Report
+                        <span class="badge bg-danger ms-1" th:text="${report.lowStockCount}">0</span>
+                    </button>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link fw-semibold" id="tx-tab" data-bs-toggle="tab"
+                            data-bs-target="#transactionsReportPane" type="button" role="tab">
+                        Transaction History
+                    </button>
+                </li>
+            </ul>
+
+            <div class="tab-content" id="reportTabsContent">
+                <!-- 1. Full Inventory Report -->
+                <div class="tab-pane fade show active" id="inventoryReportPane" role="tabpanel">
+                    <div class="dashboard-card p-3 p-md-4">
+                        <h3 class="h6 fw-bold mb-3">1. Inventory Valuation Report</h3>
+                        <div class="table-responsive">
+                            <table class="table table-bordered table-hover align-middle mb-0">
+                                <thead>
+                                <tr>
+                                    <th>Code</th>
+                                    <th>Product Name</th>
+                                    <th>Category</th>
+                                    <th>Supplier</th>
+                                    <th>Purchase Price</th>
+                                    <th>Qty</th>
+                                    <th>Stock Value</th>
+                                    <th>Status</th>
+                                </tr>
+                                </thead>
+                                <tbody>
+                                <tr th:if="${#lists.isEmpty(report.allProducts)}">
+                                    <td colspan="8" class="text-center text-muted py-4">No products available.</td>
+                                </tr>
+                                <tr th:each="p : ${report.allProducts}">
+                                    <td class="fw-semibold" th:text="${p.productCode}">PRD</td>
+                                    <td th:text="${p.name}">Name</td>
+                                    <td th:text="${p.category}">Category</td>
+                                    <td th:text="${p.supplier.name}">Supplier</td>
+                                    <td>
+                                        <span th:text="${currencySymbol}">₹</span><span th:text="${#numbers.formatDecimal(p.purchasePrice, 1, 'COMMA', 2, 'POINT')}">0.00</span>
+                                    </td>
+                                    <td th:text="${p.availableQuantity}">0</td>
+                                    <td class="fw-semibold">
+                                        <span th:text="${currencySymbol}">₹</span><span th:text="${#numbers.formatDecimal(p.calculateInventoryValue(), 1, 'COMMA', 2, 'POINT')}">0.00</span>
+                                    </td>
+                                    <td>
+                                        <span th:if="${p.lowStock}" class="badge badge-stock-low">Low Stock</span>
+                                        <span th:unless="${p.lowStock}" class="badge badge-stock-ok">Available</span>
+                                    </td>
+                                </tr>
+                                </tbody>
+                                <tfoot th:unless="${#lists.isEmpty(report.allProducts)}">
+                                <tr class="table-light fw-bold">
+                                    <td colspan="5" class="text-end">Total Inventory Summary:</td>
+                                    <td th:text="${report.totalUnits}">0</td>
+                                    <td class="text-primary">
+                                        <span th:text="${currencySymbol}">₹</span><span th:text="${#numbers.formatDecimal(report.totalCostValue, 1, 'COMMA', 2, 'POINT')}">0.00</span>
+                                    </td>
+                                    <td></td>
+                                </tr>
+                                </tfoot>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 2. Low-Stock Report -->
+                <div class="tab-pane fade" id="lowStockReportPane" role="tabpanel">
+                    <div class="dashboard-card p-3 p-md-4">
+                        <h3 class="h6 fw-bold mb-3 text-danger">2. Low-Stock Alert Report</h3>
+                        <div th:if="${#lists.isEmpty(report.lowStockProducts)}" class="text-center py-4 text-success">
+                            No low-stock items found. All products meet minimum stock thresholds.
+                        </div>
+                        <div class="table-responsive" th:unless="${#lists.isEmpty(report.lowStockProducts)}">
+                            <table class="table table-bordered table-hover align-middle mb-0">
+                                <thead>
+                                <tr>
+                                    <th>Code</th>
+                                    <th>Product Name</th>
+                                    <th>Category</th>
+                                    <th>Available Qty</th>
+                                    <th>Minimum Level</th>
+                                    <th>Shortage / Deficit</th>
+                                    <th>Supplier Contact</th>
+                                </tr>
+                                </thead>
+                                <tbody>
+                                <tr th:each="item : ${report.lowStockProducts}">
+                                    <td class="fw-semibold" th:text="${item.productCode}">PRD</td>
+                                    <td th:text="${item.name}">Name</td>
+                                    <td th:text="${item.category}">Category</td>
+                                    <td><span class="badge badge-stock-low" th:text="${item.availableQuantity}">0</span></td>
+                                    <td th:text="${item.minimumStockLevel}">5</td>
+                                    <td class="text-danger fw-semibold"
+                                        th:text="${item.minimumStockLevel - item.availableQuantity > 0 ? (item.minimumStockLevel - item.availableQuantity) + ' units' : 'At threshold'}">
+                                        0
+                                    </td>
+                                    <td class="small">
+                                        <div class="fw-semibold" th:text="${item.supplier.name}">Supplier</div>
+                                        <div class="text-muted" th:text="${item.supplier.phone}">Phone</div>
+                                    </td>
+                                </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 3. Stock Transaction History Report -->
+                <div class="tab-pane fade" id="transactionsReportPane" role="tabpanel">
+                    <div class="dashboard-card p-3 p-md-4">
+                        <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+                            <h3 class="h6 fw-bold mb-0">3. Stock Transaction History Report</h3>
+                            <div class="btn-group btn-group-sm no-print">
+                                <a th:href="@{/reports}" th:classappend="${selectedTxType == null} ? ' active' : ''"
+                                   class="btn btn-outline-primary">All</a>
+                                <a th:href="@{/reports(txType='IN')}"
+                                   th:classappend="${selectedTxType != null && selectedTxType.name() == 'IN'} ? ' active' : ''"
+                                   class="btn btn-outline-success">IN</a>
+                                <a th:href="@{/reports(txType='OUT')}"
+                                   th:classappend="${selectedTxType != null && selectedTxType.name() == 'OUT'} ? ' active' : ''"
+                                   class="btn btn-outline-danger">OUT</a>
+                            </div>
+                        </div>
+
+                        <div class="table-responsive">
+                            <table class="table table-bordered table-hover align-middle mb-0">
+                                <thead>
+                                <tr>
+                                    <th>Date &amp; Time</th>
+                                    <th>Product</th>
+                                    <th>Type</th>
+                                    <th>Quantity</th>
+                                    <th>Before</th>
+                                    <th>After</th>
+                                    <th>Remarks</th>
+                                    <th>Performed By</th>
+                                </tr>
+                                </thead>
+                                <tbody>
+                                <tr th:if="${#lists.isEmpty(report.transactions)}">
+                                    <td colspan="8" class="text-center text-muted py-4">No transactions recorded yet.</td>
+                                </tr>
+                                <tr th:each="tx : ${report.transactions}">
+                                    <td class="small" th:text="${#temporals.format(tx.transactionDate, 'dd MMM yyyy, HH:mm')}">Date</td>
+                                    <td>
+                                        <span class="fw-semibold" th:text="${tx.product.name}">Product</span>
+                                        <small class="text-muted d-block" th:text="${tx.product.productCode}">PRD</small>
+                                    </td>
+                                    <td>
+                                        <span th:if="${tx.transactionType.name() == 'IN'}" class="badge badge-stock-ok">IN</span>
+                                        <span th:if="${tx.transactionType.name() == 'OUT'}" class="badge badge-stock-low">OUT</span>
+                                    </td>
+                                    <td class="fw-bold" th:text="${tx.quantity}">0</td>
+                                    <td th:text="${tx.previousQuantity}">0</td>
+                                    <td th:text="${tx.resultingQuantity}">0</td>
+                                    <td class="small" th:text="${tx.remarks}">Remarks</td>
+                                    <td class="small" th:text="${tx.performedBy}">admin</td>
+                                </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+</div>
+
+<div th:replace="~{fragments/layout :: scripts}"></div>
+<script th:if="${selectedTxType != null}">
+    document.addEventListener('DOMContentLoaded', () => {
+        const txTab = document.getElementById('tx-tab');
+        if (txTab) bootstrap.Tab.getOrCreateInstance(txTab).show();
+    });
+</script>
+</body>
+</html>

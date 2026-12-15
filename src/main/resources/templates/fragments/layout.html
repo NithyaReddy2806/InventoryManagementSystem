@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:fragment="head(pageTitle)">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title th:text="${pageTitle} + ' | Inventory &amp; Stock Management'">Inventory &amp; Stock Management</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+    <link th:href="@{/css/styles.css}" rel="stylesheet">
+</head>
+<body>
+
+<!-- Sidebar Navigation Links Fragment -->
+<div th:fragment="sidebarContent" class="d-flex flex-column h-100">
+    <div class="sidebar-brand d-flex align-items-center gap-3">
+        <span class="sidebar-brand-icon">
+            <i class="bi bi-boxes"></i>
+        </span>
+        <div>
+            <div class="fw-bold text-white lh-sm">StockPulse</div>
+            <small class="text-secondary" style="font-size: 0.72rem;">Inventory System</small>
+        </div>
+    </div>
+
+    <nav class="sidebar-nav py-3 flex-grow-1">
+        <div class="px-4 mb-2 text-uppercase text-secondary fw-semibold" style="font-size: 0.7rem; letter-spacing: 0.06em;">
+            Main Menu
+        </div>
+        <a th:href="@{/dashboard}"
+           th:classappend="${currentPath != null && currentPath.startsWith('/dashboard')} ? ' active' : ''"
+           class="nav-link">
+            <i class="bi bi-speedometer2"></i>
+            <span>Dashboard</span>
+        </a>
+        <a th:href="@{/products}"
+           th:classappend="${currentPath != null && currentPath.startsWith('/products')} ? ' active' : ''"
+           class="nav-link">
+            <i class="bi bi-box-seam"></i>
+            <span>Products</span>
+        </a>
+        <a th:href="@{/stock}"
+           th:classappend="${currentPath != null && currentPath.startsWith('/stock')} ? ' active' : ''"
+           class="nav-link">
+            <i class="bi bi-arrow-left-right"></i>
+            <span>Stock Management</span>
+        </a>
+        <a th:href="@{/suppliers}"
+           th:classappend="${currentPath != null && currentPath.startsWith('/suppliers')} ? ' active' : ''"
+           class="nav-link">
+            <i class="bi bi-truck"></i>
+            <span>Suppliers</span>
+        </a>
+        <a th:href="@{/reports}"
+           th:classappend="${currentPath != null && currentPath.startsWith('/reports')} ? ' active' : ''"
+           class="nav-link">
+            <i class="bi bi-file-earmark-bar-graph"></i>
+            <span>Reports</span>
+        </a>
+    </nav>
+
+    <div class="sidebar-footer mt-auto">
+        <div class="small text-secondary mb-2">
+            <i class="bi bi-person-circle me-1"></i>
+            <span th:text="${loggedInFullName}">Administrator</span>
+        </div>
+        <form th:action="@{/logout}" method="post">
+            <button type="submit" class="btn btn-outline-light btn-sm w-100">
+                <i class="bi bi-box-arrow-right me-1"></i> Logout
+            </button>
+        </form>
+    </div>
+</div>
+
+<!-- Desktop + Mobile Offcanvas Sidebar Wrapper -->
+<th:block th:fragment="navigationShell">
+    <!-- Fixed Desktop Sidebar (lg and above) -->
+    <aside class="sidebar-desktop d-none d-lg-flex flex-column">
+        <div th:replace="~{fragments/layout :: sidebarContent}"></div>
+    </aside>
+
+    <!-- Mobile / Tablet Offcanvas Sidebar -->
+    <div class="offcanvas offcanvas-start sidebar-mobile d-lg-none" tabindex="-1" id="mobileSidebar"
+         aria-labelledby="mobileSidebarLabel">
+        <div class="offcanvas-header border-bottom border-secondary border-opacity-25">
+            <h6 class="offcanvas-title text-white fw-bold" id="mobileSidebarLabel">
+                <i class="bi bi-boxes me-2 text-primary"></i>StockPulse Menu
+            </h6>
+            <button type="button" class="btn-close btn-close-white" data-bs-dismiss="offcanvas" aria-label="Close"></button>
+        </div>
+        <div class="offcanvas-body p-0 d-flex flex-column">
+            <div th:replace="~{fragments/layout :: sidebarContent}"></div>
+        </div>
+    </div>
+</th:block>
+
+<!-- Responsive Top Navbar -->
+<header th:fragment="topNavbar(heading, subtitle)" class="top-navbar">
+    <div class="d-flex align-items-center justify-content-between gap-2 flex-wrap">
+        <div class="d-flex align-items-center gap-2">
+            <button class="btn btn-outline-secondary d-lg-none" type="button"
+                    data-bs-toggle="offcanvas" data-bs-target="#mobileSidebar" aria-controls="mobileSidebar"
+                    aria-label="Open navigation menu">
+                <i class="bi bi-list fs-5"></i>
+            </button>
+            <div>
+                <h1 class="h5 fw-bold mb-0" th:text="${heading}">Page Heading</h1>
+                <p class="text-muted small mb-0 d-none d-sm-block" th:text="${subtitle}">Subtitle</p>
+            </div>
+        </div>
+
+        <div class="d-flex align-items-center gap-2">
+            <a th:href="@{/products/new}" class="btn btn-primary btn-sm d-none d-md-inline-flex align-items-center gap-1">
+                <i class="bi bi-plus-lg"></i> Add Product
+            </a>
+            <div class="dropdown">
+                <button class="btn btn-light border position-relative" type="button" id="notificationDropdown"
+                        data-bs-toggle="dropdown" aria-expanded="false" aria-label="Notifications">
+                    <i class="bi bi-bell"></i>
+                    <span th:if="${unreadNotificationCount > 0}"
+                          class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger"
+                          th:text="${unreadNotificationCount > 99 ? '99+' : unreadNotificationCount}">0</span>
+                </button>
+                <div class="dropdown-menu dropdown-menu-end notification-menu p-0"
+                     aria-labelledby="notificationDropdown">
+                    <div class="px-3 py-2 border-bottom">
+                        <div class="fw-bold">Notifications</div>
+                        <small class="text-muted" th:text="${unreadNotificationCount} + ' unread'">0 unread</small>
+                    </div>
+                    <div th:if="${#lists.isEmpty(notifications)}" class="px-3 py-4 text-center text-muted small">
+                        You are all caught up.
+                    </div>
+                    <div th:each="notification : ${notifications}"
+                         class="notification-item px-3 py-2 border-bottom"
+                         th:classappend="${notification.readAt == null} ? ' notification-unread' : ''">
+                        <div class="d-flex align-items-start gap-2">
+                            <i th:if="${notification.type.name() == 'LOW_STOCK'}"
+                               class="bi bi-exclamation-triangle-fill text-danger mt-1"></i>
+                            <i th:if="${notification.type.name() == 'EXPIRY'}"
+                               class="bi bi-calendar2-heart-fill text-warning mt-1"></i>
+                            <div class="flex-grow-1 min-w-0">
+                                <div class="fw-semibold small" th:text="${notification.title}">Alert title</div>
+                                <div class="small text-muted" th:text="${notification.message}">Details</div>
+                                <div class="d-flex align-items-center justify-content-between gap-2 mt-1">
+                                    <small class="text-muted"
+                                           th:text="${#temporals.format(notification.createdAt, 'dd MMM, HH:mm')}">Date</small>
+                                    <span th:if="${notification.resolvedAt != null}"
+                                          class="badge bg-success-subtle text-success">Resolved</span>
+                                    <form th:if="${notification.readAt == null}"
+                                          th:action="@{/notifications/{id}/read(id=${notification.id})}"
+                                          method="post" class="m-0">
+                                        <input type="hidden" name="returnTo" th:value="${currentPath}">
+                                        <button type="submit" class="btn btn-link btn-sm p-0 text-nowrap">
+                                            Mark read
+                                        </button>
+                                    </form>
+                                    <span th:if="${notification.readAt != null}" class="small text-muted">Read</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <span class="badge bg-light text-dark border px-3 py-2 d-none d-sm-inline-flex align-items-center gap-1">
+                <i class="bi bi-shield-check text-primary"></i>
+                <span th:text="${loggedInUsername}">admin</span>
+            </span>
+            <form th:action="@{/logout}" method="post" class="d-inline">
+                <button type="submit" class="btn btn-outline-danger btn-sm" title="Logout">
+                    <i class="bi bi-box-arrow-right"></i>
+                    <span class="d-none d-sm-inline ms-1">Logout</span>
+                </button>
+            </form>
+        </div>
+    </div>
+</header>
+
+<!-- Flash Alert Messages -->
+<div th:fragment="alerts">
+    <div th:if="${successMessage}" class="alert alert-success alert-dismissible fade show d-flex align-items-center" role="alert">
+        <i class="bi bi-check-circle-fill me-2 fs-5"></i>
+        <div th:text="${successMessage}">Success</div>
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+    <div th:if="${errorMessage}" class="alert alert-danger alert-dismissible fade show d-flex align-items-center" role="alert">
+        <i class="bi bi-exclamation-triangle-fill me-2 fs-5"></i>
+        <div th:text="${errorMessage}">Error</div>
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+    <div th:if="${warningMessage}" class="alert alert-warning alert-dismissible fade show d-flex align-items-center" role="alert">
+        <i class="bi bi-exclamation-circle-fill me-2 fs-5"></i>
+        <div th:text="${warningMessage}">Warning</div>
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+</div>
+
+<!-- Reusable Delete Confirmation Modal -->
+<div th:fragment="deleteModal">
+    <div class="modal fade" id="confirmDeleteModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title fw-bold text-danger">
+                        <i class="bi bi-trash3 me-2"></i>Confirm Deletion
+                    </h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    Are you sure you want to delete <strong id="confirmDeleteItemName">this item</strong>?
+                    This action cannot be undone.
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-light border" data-bs-dismiss="modal">Cancel</button>
+                    <form id="confirmDeleteForm" method="post">
+                        <button type="submit" class="btn btn-danger">
+                            <i class="bi bi-trash me-1"></i> Yes, Delete
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Common Scripts -->
+<div th:fragment="scripts">
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script th:src="@{/js/app.js}"></script>
+</div>
+
+</body>
+</html>

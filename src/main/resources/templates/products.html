@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Products')}"></head>
+<body>
+<div class="app-shell">
+    <th:block th:replace="~{fragments/layout :: navigationShell}"></th:block>
+
+    <div class="main-wrapper">
+        <header th:replace="~{fragments/layout :: topNavbar('Product Catalog', 'Add, search, filter, inspect, edit, and manage all inventory products')}"></header>
+
+        <main class="content-container">
+            <div th:replace="~{fragments/layout :: alerts}"></div>
+
+            <!-- Search & Filter Bar -->
+            <div class="dashboard-card p-3 mb-4">
+                <form th:action="@{/products}" method="get" class="row g-2 align-items-end">
+                    <div class="col-12 col-md-4">
+                        <label for="searchKeyword" class="form-label small fw-semibold mb-1">Search by Name or Product ID</label>
+                        <div class="input-group">
+                            <span class="input-group-text bg-white"><i class="bi bi-search"></i></span>
+                            <input type="text" id="searchKeyword" name="keyword" th:value="${keyword}"
+                                   class="form-control" placeholder="e.g. Laptop, PRD-1001, or 1">
+                        </div>
+                    </div>
+
+                    <div class="col-12 col-sm-6 col-md-3">
+                        <label for="categoryFilter" class="form-label small fw-semibold mb-1">Category</label>
+                        <select id="categoryFilter" name="category" class="form-select">
+                            <option value="">All Categories</option>
+                            <option th:each="cat : ${categories}"
+                                    th:value="${cat}"
+                                    th:text="${cat}"
+                                    th:selected="${cat == selectedCategory}">
+                            </option>
+                        </select>
+                    </div>
+
+                    <div class="col-12 col-sm-6 col-md-2">
+                        <div class="form-check mb-2">
+                            <input class="form-check-input" type="checkbox" id="lowStockCheck"
+                                   name="lowStock" value="true" th:checked="${lowStockOnly}">
+                            <label class="form-check-label small fw-semibold" for="lowStockCheck">
+                                Low Stock Only
+                            </label>
+                        </div>
+                    </div>
+
+                    <div class="col-12 col-md-3 d-flex gap-2 justify-content-md-end flex-wrap">
+                        <button type="submit" class="btn btn-primary flex-grow-1 flex-md-grow-0">
+                            <i class="bi bi-funnel me-1"></i> Apply
+                        </button>
+                        <a th:href="@{/products}" class="btn btn-light border">Reset</a>
+                        <a th:href="@{/products/new}" class="btn btn-success">
+                            <i class="bi bi-plus-lg me-1"></i> New
+                        </a>
+                    </div>
+                </form>
+            </div>
+
+            <!-- Products Table Card -->
+            <div class="dashboard-card p-3 p-md-4">
+                <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+                    <h2 class="h6 fw-bold mb-0">
+                        Products List
+                        <span class="badge bg-secondary ms-1" th:text="${productPage.totalElements}">0</span>
+                    </h2>
+                    <a th:href="@{/products/new}" class="btn btn-primary btn-sm">
+                        <i class="bi bi-plus-circle me-1"></i> Add Product
+                    </a>
+                </div>
+
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle">
+                        <thead>
+                        <tr>
+                            <th>Product ID</th>
+                            <th>Product Name</th>
+                            <th>Category</th>
+                            <th>Purchase</th>
+                            <th>Selling</th>
+                            <th>Available Qty</th>
+                            <th>Min Level</th>
+                            <th>Expiry Date</th>
+                            <th>Supplier</th>
+                            <th class="text-end">Actions</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        <tr th:if="${#lists.isEmpty(products)}">
+                            <td colspan="10" class="text-center text-muted py-5">
+                                <i class="bi bi-inbox fs-2 d-block mb-2"></i>
+                                No matching products found. Try clearing filters or add a new product.
+                            </td>
+                        </tr>
+                        <tr th:each="product : ${products}">
+                            <td>
+                                <span class="fw-semibold text-primary" th:text="${product.productCode}">PRD-1001</span>
+                                <div class="small text-muted" th:text="'#' + ${product.id}">#1</div>
+                            </td>
+                            <td>
+                                <div class="fw-semibold" th:text="${product.name}">Product</div>
+                            </td>
+                            <td>
+                                <span class="badge bg-light text-dark border" th:text="${product.category}">Category</span>
+                            </td>
+                            <td>
+                                <span th:text="${currencySymbol}">₹</span><span th:text="${#numbers.formatDecimal(product.purchasePrice, 1, 'COMMA', 2, 'POINT')}">0.00</span>
+                            </td>
+                            <td>
+                                <span th:text="${currencySymbol}">₹</span><span th:text="${#numbers.formatDecimal(product.sellingPrice, 1, 'COMMA', 2, 'POINT')}">0.00</span>
+                            </td>
+                            <td>
+                                <span th:if="${product.lowStock}" class="badge badge-stock-low">
+                                    <i class="bi bi-exclamation-circle me-1"></i>
+                                    <span th:text="${product.availableQuantity} + ' (Low)'">0</span>
+                                </span>
+                                <span th:unless="${product.lowStock}" class="badge badge-stock-ok">
+                                    <i class="bi bi-check-circle me-1"></i>
+                                    <span th:text="${product.availableQuantity}">0</span>
+                                </span>
+                            </td>
+                            <td th:text="${product.minimumStockLevel}">5</td>
+                            <td class="text-nowrap">
+                                <span th:if="${product.expiryDate != null}" th:text="${#temporals.format(product.expiryDate, 'dd MMM yyyy')}">Date</span>
+                                <span th:unless="${product.expiryDate != null}" class="text-muted">Not tracked</span>
+                            </td>
+                            <td th:text="${product.supplier.name}">Supplier</td>
+                            <td class="text-end text-nowrap">
+                                <button type="button"
+                                        class="btn btn-sm btn-outline-secondary btn-view-product"
+                                        th:attr="data-product-id=${product.id}"
+                                        title="View Details">
+                                    <i class="bi bi-eye"></i>
+                                </button>
+                                <a th:href="@{/products/edit/{id}(id=${product.id})}"
+                                   class="btn btn-sm btn-outline-primary"
+                                   title="Edit Product">
+                                    <i class="bi bi-pencil-square"></i>
+                                </a>
+                                <button type="button"
+                                        class="btn btn-sm btn-outline-danger"
+                                        data-bs-toggle="modal"
+                                        data-bs-target="#confirmDeleteModal"
+                                        th:attr="data-delete-url=@{/products/delete/{id}(id=${product.id})},
+                                                 data-item-name=${product.name}"
+                                        title="Delete Product">
+                                    <i class="bi bi-trash"></i>
+                                </button>
+                            </td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- Pagination -->
+                <nav th:if="${productPage.totalPages > 1}" aria-label="Product pagination" class="mt-3">
+                    <ul class="pagination pagination-sm justify-content-center flex-wrap mb-0">
+                        <li class="page-item" th:classappend="${productPage.first} ? ' disabled'">
+                            <a class="page-link"
+                               th:href="@{/products(page=${currentPage - 1}, keyword=${keyword}, category=${selectedCategory}, lowStock=${lowStockOnly})}">
+                                Previous
+                            </a>
+                        </li>
+                        <li class="page-item"
+                            th:each="i : ${#numbers.sequence(0, productPage.totalPages - 1)}"
+                            th:classappend="${i == currentPage} ? ' active'">
+                            <a class="page-link"
+                               th:text="${i + 1}"
+                               th:href="@{/products(page=${i}, keyword=${keyword}, category=${selectedCategory}, lowStock=${lowStockOnly})}">1</a>
+                        </li>
+                        <li class="page-item" th:classappend="${productPage.last} ? ' disabled'">
+                            <a class="page-link"
+                               th:href="@{/products(page=${currentPage + 1}, keyword=${keyword}, category=${selectedCategory}, lowStock=${lowStockOnly})}">
+                                Next
+                            </a>
+                        </li>
+                    </ul>
+                </nav>
+            </div>
+        </main>
+    </div>
+</div>
+
+<!-- Product Details Modal -->
+<div class="modal fade" id="productDetailModal" tabindex="-1" aria-hidden="true"
+     th:attr="data-currency=${currencySymbol}">
+    <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+        <div class="modal-content">
+            <div class="modal-header">
+                <div>
+                    <h5 class="modal-title fw-bold mb-0" id="detailProductName">Product Name</h5>
+                    <small class="text-muted" id="detailProductCode">PRD-1001</small>
+                </div>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+                    <span class="badge bg-light text-dark border fs-6" id="detailCategory">Category</span>
+                    <span id="detailStockStatus" class="badge badge-stock-ok">In Stock</span>
+                </div>
+                <p class="text-muted mb-4" id="detailDescription">Description</p>
+
+                <div class="row g-3">
+                    <div class="col-6 col-md-4">
+                        <div class="p-3 rounded bg-light border">
+                            <div class="small text-muted">Purchase Price</div>
+                            <div class="fw-bold" id="detailPurchasePrice">0.00</div>
+                        </div>
+                    </div>
+                    <div class="col-6 col-md-4">
+                        <div class="p-3 rounded bg-light border">
+                            <div class="small text-muted">Selling Price</div>
+                            <div class="fw-bold" id="detailSellingPrice">0.00</div>
+                        </div>
+                    </div>
+                    <div class="col-12 col-md-4">
+                        <div class="p-3 rounded bg-light border">
+                            <div class="small text-muted">Inventory Value</div>
+                            <div class="fw-bold text-primary" id="detailInventoryValue">0.00</div>
+                        </div>
+                    </div>
+                    <div class="col-6">
+                        <div class="p-3 rounded bg-light border">
+                            <div class="small text-muted">Available Quantity</div>
+                            <div class="fw-bold" id="detailAvailableQty">0 units</div>
+                        </div>
+                    </div>
+                    <div class="col-6">
+                        <div class="p-3 rounded bg-light border">
+                            <div class="small text-muted">Minimum Stock Level</div>
+                            <div class="fw-bold" id="detailMinStock">0 units</div>
+                        </div>
+                    </div>
+                    <div class="col-6">
+                        <div class="p-3 rounded bg-light border">
+                            <div class="small text-muted">Expiry Date</div>
+                            <div class="fw-bold" id="detailExpiryDate">Not tracked</div>
+                        </div>
+                    </div>
+                    <div class="col-12">
+                        <div class="p-3 rounded bg-light border">
+                            <div class="small text-muted">Supplier Details</div>
+                            <div class="fw-bold" id="detailSupplierName">Supplier</div>
+                            <div class="small text-muted" id="detailSupplierContact">Contact</div>
+                        </div>
+                    </div>
+                </div>
+                <div class="small text-muted mt-3">
+                    Last Updated: <span id="detailUpdatedAt">-</span>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-light border" data-bs-dismiss="modal">Close</button>
+                <a id="detailEditLink" href="#" class="btn btn-primary">
+                    <i class="bi bi-pencil-square me-1"></i> Edit Product
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<th:block th:replace="~{fragments/layout :: deleteModal}"></th:block>
+<div th:replace="~{fragments/layout :: scripts}"></div>
+</body>
+</html>

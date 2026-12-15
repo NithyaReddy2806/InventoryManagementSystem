@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Dashboard')}"></head>
+<body>
+<div class="app-shell">
+    <th:block th:replace="~{fragments/layout :: navigationShell}"></th:block>
+
+    <div class="main-wrapper">
+        <header th:replace="~{fragments/layout :: topNavbar('Dashboard Overview', 'Real-time summary of products, stock levels, suppliers, and recent movements')}"></header>
+
+        <main class="content-container">
+            <div th:replace="~{fragments/layout :: alerts}"></div>
+
+            <!-- KPI Statistic Cards -->
+            <div class="row g-3 mb-4">
+                <div class="col-12 col-sm-6 col-xl-4 col-xxl-2">
+                    <div class="stat-card">
+                        <div class="d-flex justify-content-between align-items-start">
+                            <div>
+                                <div class="text-muted small fw-semibold">Total Products</div>
+                                <div class="fs-3 fw-bold mt-1" th:text="${summary.totalProducts}">0</div>
+                            </div>
+                            <span class="stat-icon bg-primary bg-opacity-10 text-primary">
+                                <i class="bi bi-box-seam"></i>
+                            </span>
+                        </div>
+                        <a th:href="@{/products}" class="small text-decoration-none d-inline-block mt-2">
+                            Manage catalog <i class="bi bi-arrow-right"></i>
+                        </a>
+                    </div>
+                </div>
+
+                <div class="col-12 col-sm-6 col-xl-4 col-xxl-2">
+                    <div class="stat-card">
+                        <div class="d-flex justify-content-between align-items-start">
+                            <div>
+                                <div class="text-muted small fw-semibold">Total Stock Qty</div>
+                                <div class="fs-3 fw-bold mt-1" th:text="${summary.totalStockQuantity}">0</div>
+                            </div>
+                            <span class="stat-icon bg-success bg-opacity-10 text-success">
+                                <i class="bi bi-layers"></i>
+                            </span>
+                        </div>
+                        <div class="small text-muted mt-2">Units currently on hand</div>
+                    </div>
+                </div>
+
+                <div class="col-12 col-sm-6 col-xl-4 col-xxl-2">
+                    <div class="stat-card">
+                        <div class="d-flex justify-content-between align-items-start">
+                            <div>
+                                <div class="text-muted small fw-semibold">Low-Stock Items</div>
+                                <div class="fs-3 fw-bold mt-1"
+                                     th:classappend="${summary.lowStockProductsCount > 0} ? ' text-danger' : ' text-success'"
+                                     th:text="${summary.lowStockProductsCount}">0</div>
+                            </div>
+                            <span class="stat-icon"
+                                  th:classappend="${summary.lowStockProductsCount > 0} ? ' bg-danger bg-opacity-10 text-danger' : ' bg-success bg-opacity-10 text-success'">
+                                <i class="bi bi-exclamation-triangle"></i>
+                            </span>
+                        </div>
+                        <a th:href="@{/products(lowStock=true)}" class="small text-decoration-none d-inline-block mt-2">
+                            Review alerts <i class="bi bi-arrow-right"></i>
+                        </a>
+                    </div>
+                </div>
+
+                <div class="col-12 col-sm-6 col-xl-6 col-xxl-3">
+                    <div class="stat-card">
+                        <div class="d-flex justify-content-between align-items-start">
+                            <div>
+                                <div class="text-muted small fw-semibold">Total Suppliers</div>
+                                <div class="fs-3 fw-bold mt-1" th:text="${summary.totalSuppliers}">0</div>
+                            </div>
+                            <span class="stat-icon bg-info bg-opacity-10 text-info">
+                                <i class="bi bi-truck"></i>
+                            </span>
+                        </div>
+                        <a th:href="@{/suppliers}" class="small text-decoration-none d-inline-block mt-2">
+                            View supplier directory <i class="bi bi-arrow-right"></i>
+                        </a>
+                    </div>
+                </div>
+
+                <div class="col-12 col-xl-6 col-xxl-3">
+                    <div class="stat-card">
+                        <div class="d-flex justify-content-between align-items-start">
+                            <div>
+                                <div class="text-muted small fw-semibold">Inventory Cost Value</div>
+                                <div class="fs-3 fw-bold mt-1 text-primary">
+                                    <span th:text="${currencySymbol}">₹</span><span th:text="${#numbers.formatDecimal(summary.totalInventoryValue, 1, 'COMMA', 2, 'POINT')}">0.00</span>
+                                </div>
+                            </div>
+                            <span class="stat-icon bg-primary bg-opacity-10 text-primary">
+                                <i class="bi bi-currency-rupee"></i>
+                            </span>
+                        </div>
+                        <div class="small text-muted mt-2">
+                            Retail value:
+                            <span th:text="${currencySymbol}">₹</span><span th:text="${#numbers.formatDecimal(summary.totalSellingValue, 1, 'COMMA', 2, 'POINT')}">0.00</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Charts Row -->
+            <div id="dashboardChartData"
+                 th:attr="data-labels=${categoryLabelsJson},
+                          data-quantities=${categoryQuantitiesJson},
+                          data-stock-in=${summary.totalStockInUnits},
+                          data-stock-out=${summary.totalStockOutUnits}">
+            </div>
+
+            <div class="row g-3 mb-4">
+                <div class="col-12 col-lg-6">
+                    <div class="dashboard-card p-3 p-md-4 h-100">
+                        <div class="d-flex justify-content-between align-items-center mb-3">
+                            <h2 class="h6 fw-bold mb-0">Stock Quantity by Category</h2>
+                            <span class="badge bg-light text-dark border">Live DB</span>
+                        </div>
+                        <div class="chart-box">
+                            <canvas id="categoryStockChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-12 col-lg-6">
+                    <div class="dashboard-card p-3 p-md-4 h-100">
+                        <div class="d-flex justify-content-between align-items-center mb-3">
+                            <h2 class="h6 fw-bold mb-0">Stock IN vs Stock OUT Volume</h2>
+                            <a th:href="@{/stock}" class="btn btn-sm btn-outline-primary">Record Movement</a>
+                        </div>
+                        <div class="chart-box">
+                            <canvas id="stockMovementChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="dashboard-card p-3 p-md-4 mb-4">
+                <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+                    <h2 class="h6 fw-bold mb-0">
+                        <i class="bi bi-calendar2-heart text-danger me-1"></i>
+                        Expiry Alerts
+                    </h2>
+                    <span class="badge"
+                          th:classappend="${#lists.isEmpty(expiryAlerts)} ? ' bg-success' : ' bg-danger'"
+                          th:text="${#lists.size(expiryAlerts)} + ' item(s)'">0 items</span>
+                </div>
+
+                <div th:if="${#lists.isEmpty(expiryAlerts)}" class="text-center py-3 text-success">
+                    <i class="bi bi-check-circle me-1"></i>
+                    No stocked products are expiring within the next 3 days.
+                </div>
+                <div class="list-group list-group-flush" th:unless="${#lists.isEmpty(expiryAlerts)}">
+                    <div th:each="alert : ${expiryAlerts}"
+                         class="list-group-item px-0 d-flex justify-content-between align-items-center gap-2 flex-wrap">
+                        <div>
+                            <div class="fw-semibold" th:text="${alert.product.name}">Product Name</div>
+                            <small class="text-muted">
+                                Code: <span th:text="${alert.product.productCode}">PRD</span> &bull;
+                                Expiry date: <span th:text="${#temporals.format(alert.product.expiryDate, 'dd MMM yyyy')}">Date</span>
+                            </small>
+                        </div>
+                        <div class="d-flex align-items-center gap-2">
+                            <span class="badge"
+                                  th:classappend="${alert.daysUntilExpiry < 1} ? ' bg-danger' : ' bg-warning text-dark'"
+                                  th:text="${alert.status}">Expires in 3 days</span>
+                            <a th:href="@{/products/edit/{id}(id=${alert.product.id})}"
+                               class="btn btn-sm btn-outline-primary">Review</a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Recent Transactions & Low Stock Alerts -->
+            <div class="row g-3">
+                <div class="col-12 col-xl-7">
+                    <div class="dashboard-card p-3 p-md-4 h-100">
+                        <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+                            <h2 class="h6 fw-bold mb-0">Recent Stock Transactions</h2>
+                            <a th:href="@{/stock}" class="btn btn-sm btn-primary">
+                                <i class="bi bi-arrow-left-right me-1"></i> Stock Operations
+                            </a>
+                        </div>
+
+                        <div class="table-responsive">
+                            <table class="table table-hover align-middle mb-0">
+                                <thead>
+                                <tr>
+                                    <th>Product</th>
+                                    <th>Type</th>
+                                    <th>Qty</th>
+                                    <th>Updated Stock</th>
+                                    <th>Date</th>
+                                </tr>
+                                </thead>
+                                <tbody>
+                                <tr th:if="${#lists.isEmpty(summary.recentTransactions)}">
+                                    <td colspan="5" class="text-center text-muted py-4">
+                                        No stock transactions recorded yet.
+                                    </td>
+                                </tr>
+                                <tr th:each="tx : ${summary.recentTransactions}">
+                                    <td>
+                                        <div class="fw-semibold" th:text="${tx.product.name}">Product</div>
+                                        <small class="text-muted" th:text="${tx.product.productCode}">PRD-1001</small>
+                                    </td>
+                                    <td>
+                                        <span th:if="${tx.transactionType.name() == 'IN'}" class="badge badge-stock-ok">
+                                            <i class="bi bi-arrow-down-left me-1"></i>IN
+                                        </span>
+                                        <span th:if="${tx.transactionType.name() == 'OUT'}" class="badge badge-stock-low">
+                                            <i class="bi bi-arrow-up-right me-1"></i>OUT
+                                        </span>
+                                    </td>
+                                    <td class="fw-semibold" th:text="${tx.quantity}">0</td>
+                                    <td th:text="${tx.resultingQuantity}">0</td>
+                                    <td class="small text-muted" th:text="${#temporals.format(tx.transactionDate, 'dd MMM, HH:mm')}">Date</td>
+                                </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-12 col-xl-5">
+                    <div class="dashboard-card p-3 p-md-4 h-100">
+                        <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+                            <h2 class="h6 fw-bold mb-0">
+                                <i class="bi bi-exclamation-octagon-fill text-danger me-1"></i>
+                                Low-Stock Warnings
+                            </h2>
+                            <a th:href="@{/reports}" class="btn btn-sm btn-outline-secondary">View Reports</a>
+                        </div>
+
+                        <div th:if="${#lists.isEmpty(summary.lowStockProducts)}" class="text-center py-4 text-success">
+                            <i class="bi bi-check-circle fs-2 d-block mb-2"></i>
+                            All products are above minimum stock levels!
+                        </div>
+
+                        <div class="list-group list-group-flush" th:unless="${#lists.isEmpty(summary.lowStockProducts)}">
+                            <div th:each="item : ${summary.lowStockProducts}"
+                                 class="list-group-item px-0 d-flex justify-content-between align-items-center gap-2 flex-wrap">
+                                <div>
+                                    <div class="fw-semibold" th:text="${item.name}">Product Name</div>
+                                    <small class="text-muted">
+                                        Code: <span th:text="${item.productCode}">PRD</span> &bull;
+                                        Min: <span th:text="${item.minimumStockLevel}">5</span>
+                                    </small>
+                                </div>
+                                <div class="d-flex align-items-center gap-2">
+                                    <span class="badge badge-stock-low" th:text="${item.availableQuantity} + ' left'">0 left</span>
+                                    <a th:href="@{/stock(productId=${item.id})}" class="btn btn-sm btn-primary">Restock</a>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+</div>
+
+<div th:replace="~{fragments/layout :: scripts}"></div>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+<script th:src="@{/js/dashboard.js}"></script>
+</body>
+</html>
