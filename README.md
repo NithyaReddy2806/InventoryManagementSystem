@@ -53,6 +53,8 @@ InventoryManagementSystem/
 ├── database/
 │   └── schema.sql
 ├── backend/
+│   ├── package.json
+│   ├── server.js
 │   └── src/
 │       ├── main/
 │       │   ├── java/com/inventory/
@@ -135,7 +137,7 @@ mvn test
 The inventory application continues to run on Spring Boot. For a separate local health check, run:
 
 ```bash
-node backend/server.js
+npm --prefix backend start
 ```
 
 The server listens on `127.0.0.1:3001` by default and responds to `GET /health`. Set `PORT` to change the port.
