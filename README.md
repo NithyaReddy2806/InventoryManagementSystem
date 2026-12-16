@@ -52,51 +52,42 @@ InventoryManagementSystem/
 ├── README.md
 ├── database/
 │   └── schema.sql
-└── src/
-    ├── main/
-    │   ├── java/com/inventory/
-    │   │   ├── InventoryManagementApplication.java
-    │   │   ├── config/
-    │   │   │   ├── AppAuthProperties.java
-    │   │   │   ├── AuthInterceptor.java
-    │   │   │   ├── DataInitializer.java
-    │   │   │   ├── PasswordUtil.java
-    │   │   │   └── WebMvcConfig.java
-    │   │   ├── controller/
-    │   │   │   ├── AuthController.java
-    │   │   │   ├── DashboardController.java
-    │   │   │   ├── GlobalModelAttributes.java
-    │   │   │   ├── ProductController.java
-    │   │   │   ├── ReportController.java
-    │   │   │   ├── StockController.java
-    │   │   │   └── SupplierController.java
-    │   │   ├── dto/
-    │   │   ├── entity/
-    │   │   ├── exception/
-    │   │   ├── repository/
-    │   │   └── service/
-    │   └── resources/
-    │       ├── application.properties
-    │       ├── application.example.properties
-    │       ├── static/
-    │       │   ├── css/styles.css
-    │       │   └── js/
-    │       │       ├── app.js
-    │       │       └── dashboard.js
-    │       └── templates/
-    │           ├── fragments/layout.html
-    │           ├── login.html
-    │           ├── dashboard.html
-    │           ├── products.html
-    │           ├── add-product.html
-    │           ├── edit-product.html
-    │           ├── suppliers.html
-    │           ├── stock-management.html
-    │           ├── reports.html
-    │           └── error.html
-    └── test/java/com/inventory/
-        └── StockProcessorAndDomainTest.java
+├── backend/
+│   └── src/
+│       ├── main/
+│       │   ├── java/com/inventory/
+│       │   │   ├── InventoryManagementApplication.java
+│       │   │   ├── config/
+│       │   │   ├── controller/
+│       │   │   ├── dto/
+│       │   │   ├── entity/
+│       │   │   ├── exception/
+│       │   │   ├── repository/
+│       │   │   └── service/
+│       │   └── resources/
+│       │       └── application.example.properties
+│       └── test/java/com/inventory/
+└── frontend/
+    └── src/main/resources/
+        ├── static/
+        │   ├── css/styles.css
+        │   └── js/
+        │       ├── app.js
+        │       └── dashboard.js
+        └── templates/
+            ├── fragments/layout.html
+            ├── login.html
+            ├── dashboard.html
+            ├── products.html
+            ├── add-product.html
+            ├── edit-product.html
+            ├── suppliers.html
+            ├── stock-management.html
+            ├── reports.html
+            └── error.html
 ```
+
+The root Maven build compiles the backend and packages the frontend resources together so the existing Thymeleaf application continues to run as one Spring Boot app.
 
 ---
 
@@ -117,7 +108,7 @@ Ensure the following tools are installed on your computer:
    SOURCE database/schema.sql;
    ```
    *(Note: The JDBC URL in `application.properties` includes `createDatabaseIfNotExist=true` and `spring.jpa.hibernate.ddl-auto=update`, so Spring Boot will also automatically create the `inventory_management` database and tables on first startup.)*
-3. Copy `src/main/resources/application.example.properties` to `src/main/resources/application.properties`. The latter is ignored by Git and should remain local. Configure `DB_USERNAME`, `DB_PASSWORD`, `APP_ADMIN_USERNAME`, and `APP_ADMIN_PASSWORD` in your environment before starting the application.
+3. Copy `backend/src/main/resources/application.example.properties` to `backend/src/main/resources/application.properties`. The latter is ignored by Git and should remain local. Configure `DB_USERNAME`, `DB_PASSWORD`, `APP_ADMIN_USERNAME`, and `APP_ADMIN_PASSWORD` in your environment before starting the application.
 
 ---
 
