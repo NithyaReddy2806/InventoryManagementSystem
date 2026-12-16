@@ -129,3 +129,13 @@ To run the unit tests:
 ```bash
 mvn test
 ```
+
+### Optional Node.js health server
+
+The inventory application continues to run on Spring Boot. For a separate local health check, run:
+
+```bash
+node backend/server.js
+```
+
+The server listens on `127.0.0.1:3001` by default and responds to `GET /health`. Set `PORT` to change the port.
