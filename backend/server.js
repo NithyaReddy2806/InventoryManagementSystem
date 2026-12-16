@@ -17,6 +17,8 @@ const server = http.createServer((request, response) => {
     response.end(JSON.stringify({ error: "Not found" }));
 });
 
-server.listen(port, "127.0.0.1", () => {
-    console.log(`Health server listening at http://127.0.0.1:${port}`);
+const PORT = process.env.PORT || 10000;
+
+app.listen(PORT, "0.0.0.0", () => {
+  console.log(`Server running on port ${PORT}`);
 });
